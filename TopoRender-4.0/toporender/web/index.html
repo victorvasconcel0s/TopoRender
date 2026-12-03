@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TopoRender 4.0 — Relief Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 26 13 7l6 10 4-6 6 15z' fill='%23f59e0b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M3 26 13 7l6 10 4-6 6 15z" fill="currentColor"/>
+      </svg>
+      <div>
+        <strong>TopoRender</strong>
+        <span class="badge">4.0 · Cycles Relief &amp; PBR Ocean</span>
+      </div>
+    </div>
+
+    <div class="perf-pill" id="perf-pill" title="Tempo da última renderização">
+      <span class="dot" id="perf-dot"></span>
+      <span id="perf-text">Pronto</span>
+    </div>
+
+    <div class="topbar-actions">
+      <label class="select-inline">
+        <span>Preview</span>
+        <select id="preview-res">
+          <option value="768">768 px</option>
+          <option value="1024" selected>1024 px</option>
+          <option value="1536">1536 px</option>
+        </select>
+      </label>
+      <label class="select-inline">
+        <span>Exportar</span>
+        <select id="export-res">
+          <option value="2048">2K · 2048 px</option>
+          <option value="4096" selected>4K · 4096 px</option>
+          <option value="8192">8K · 8192 px</option>
+        </select>
+      </label>
+      <label class="select-inline">
+        <span>Bits</span>
+        <select id="export-bits">
+          <option value="8" selected>8-bit PNG</option>
+          <option value="16">16-bit PNG</option>
+        </select>
+      </label>
+      <button type="button" class="btn btn-primary" id="download-btn">
+        Baixar PNG Alta Res.
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab is-active" data-tab="terrain" role="tab">Terreno</button>
+        <button type="button" class="tab" data-tab="style" role="tab">Estilo</button>
+        <button type="button" class="tab" data-tab="light" role="tab">Luz</button>
+        <button type="button" class="tab" data-tab="clouds" role="tab">Nuvens</button>
+      </nav>
+
+      <div class="sidebar-body">
+        <!-- TAB 1: TERRENO -->
+        <section class="tab-pane is-active" id="pane-terrain">
+          <div class="group">
+            <h3>Fonte de Elevação (DEM)</h3>
+            <div class="btn-row">
+              <button type="button" class="btn btn-chip is-active" id="src-demo">Demo Alpino</button>
+              <button type="button" class="btn btn-chip" id="src-upload">Enviar DEM</button>
+              <button type="button" class="btn btn-chip" id="src-bbox">Coordenadas</button>
+            </div>
+            <input type="file" id="dem-file-input" accept=".tif,.tiff,.png" hidden>
+            <div class="status-note" id="dem-status">Terreno demonstrativo de alta definição (erosão fluvial)</div>
+
+            <div class="bbox-box" id="bbox-box" hidden>
+              <div class="grid-2">
+                <label class="field"><span>Oeste</span><input id="bbox-w" type="number" step="0.05" value="-44.90"></label>
+                <label class="field"><span>Norte</span><input id="bbox-n" type="number" step="0.05" value="-22.20"></label>
+                <label class="field"><span>Leste</span><input id="bbox-e" type="number" step="0.05" value="-44.50"></label>
+                <label class="field"><span>Sul</span><input id="bbox-s" type="number" step="0.05" value="-22.50"></label>
+              </div>
+              <button type="button" class="btn btn-secondary btn-full" id="apply-bbox">Carregar Área (Terrarium)</button>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Enquadramento &amp; Tamanho do Chão / Mar</h3>
+            <label class="field">
+              <span>Proporção da imagem</span>
+              <select id="sel-aspect"></select>
+            </label>
+            <div class="slider-row">
+              <label for="sl-padding">Expansão do chão / mar</label>
+              <output id="out-padding">0%</output>
+            </div>
+            <input id="sl-padding" type="range" min="0" max="120" step="2" value="0">
+            <p class="hint">Bordas e buracos nodata do DEM são removidos automaticamente; aumente acima para expandir o mar ou chão ao redor no tamanho que quiser.</p>
+          </div>
+
+          <div class="group">
+            <h3>Geometria do Relevo</h3>
+            <div class="slider-row">
+              <label for="sl-relief">Exagero vertical</label>
+              <output id="out-relief">11.0%</output>
+            </div>
+            <input id="sl-relief" type="range" min="2" max="35" step="0.5" value="11">
+
+            <div class="slider-row">
+              <label for="sl-detail">Nitidez DEM (micro-relevo)</label>
+              <output id="out-detail">115%</output>
+            </div>
+            <input id="sl-detail" type="range" min="50" max="200" step="5" value="115">
+
+            <div class="slider-row">
+              <label for="sl-coast-lift">Degrau da costa (sombra no chão)</label>
+              <output id="out-coast-lift">3%</output>
+            </div>
+            <input id="sl-coast-lift" type="range" min="0" max="15" step="0.5" value="3">
+
+            <div class="slider-row">
+              <label for="sl-smooth">Suavização (0 = detalhe bruto)</label>
+              <output id="out-smooth">0.0 px</output>
+            </div>
+            <input id="sl-smooth" type="range" min="0" max="4" step="0.2" value="0">
+
+            <label class="check">
+              <input type="checkbox" id="chk-clamp-sea" checked>
+              <span>Nivelar mar em 0 m</span>
+            </label>
+          </div>
+
+          <div class="group">
+            <h3>Lugares em Destaque</h3>
+            <div class="place-list" id="place-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: ESTILO -->
+        <section class="tab-pane" id="pane-style">
+          <div class="group">
+            <h3>Estilos (Presets Cycles)</h3>
+            <div class="preset-grid" id="preset-grid"></div>
+          </div>
+
+          <div class="group">
+            <h3>Chão &amp; Mar (Fundo / Nodata)</h3>
+            <div class="btn-row">
+              <button type="button" class="btn btn-chip floor-mode-btn is-active" data-mode="solid">Chão Sólido</button>
+              <button type="button" class="btn btn-chip floor-mode-btn" data-mode="ocean">Mar Realista</button>
+              <button type="button" class="btn btn-chip floor-mode-btn" data-mode="transparent">Transparente</button>
+            </div>
+
+            <div id="floor-solid-box">
+              <label class="field">
+                <span>Cor do chão</span>
+                <div class="color-swatches-row">
+                  <input type="color" id="col-floor" value="#eceae6">
+                  <button type="button" class="swatch-dot" data-color="#ffffff" style="background:#ffffff" title="Branco puro"></button>
+                  <button type="button" class="swatch-dot" data-color="#eceae4" style="background:#eceae4" title="Papel quente"></button>
+                  <button type="button" class="swatch-dot" data-color="#cfd5dc" style="background:#cfd5dc" title="Cinza estúdio"></button>
+                  <button type="button" class="swatch-dot" data-color="#181c24" style="background:#181c24" title="Grafite escuro"></button>
+                  <button type="button" class="swatch-dot" data-color="#0d1e33" style="background:#0d1e33" title="Azul oceânico"></button>
+                </div>
+              </label>
+            </div>
+
+            <div id="floor-ocean-box" hidden>
+              <div class="grid-2 color-row">
+                <label class="field"><span>Oceano profundo</span><input type="color" id="col-oc-deep" value="#072038"></label>
+                <label class="field"><span>Costa rasa</span><input type="color" id="col-oc-shallow" value="#1c6e8c"></label>
+              </div>
+              <div class="slider-row">
+                <label for="sl-wave-str">Ondas &amp; relevo da água</label>
+                <output id="out-wave-str">55%</output>
+              </div>
+              <input id="sl-wave-str" type="range" min="0" max="100" step="2" value="55">
+
+              <div class="slider-row">
+                <label for="sl-wave-scale">Escala das ondas</label>
+                <output id="out-wave-scale">1.0×</output>
+              </div>
+              <input id="sl-wave-scale" type="range" min="0.3" max="2.5" step="0.1" value="1.0">
+
+              <div class="slider-row">
+                <label for="sl-sun-glint">Brilho solar (Glint GGX)</label>
+                <output id="out-sun-glint">115%</output>
+              </div>
+              <input id="sl-sun-glint" type="range" min="0" max="250" step="5" value="115">
+
+              <div class="slider-row">
+                <label for="sl-sky-ref">Reflexo do céu (Fresnel)</label>
+                <output id="out-sky-ref">85%</output>
+              </div>
+              <input id="sl-sky-ref" type="range" min="0" max="180" step="5" value="85">
+
+              <div class="slider-row">
+                <label for="sl-foam">Espuma / brilho costeiro</label>
+                <output id="out-foam">45%</output>
+              </div>
+              <input id="sl-foam" type="range" min="0" max="100" step="5" value="45">
+            </div>
+
+            <label class="check">
+              <input type="checkbox" id="chk-water">
+              <span>Aplicar mar/chão também no nível do mar do DEM</span>
+            </label>
+            <div class="slider-row">
+              <label for="sl-sea-level">Nível do mar (m)</label>
+              <output id="out-sea-level">0 m</output>
+            </div>
+            <input id="sl-sea-level" type="range" min="-100" max="2000" step="10" value="0">
+          </div>
+
+          <div class="group">
+            <h3>Mapa / Imagem sobre o Relevo</h3>
+            <p class="hint">Aplique um mapa geológico, vintage ou foto de satélite alinhada ao DEM.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" id="overlay-upload-btn">Carregar Imagem</button>
+              <button type="button" class="btn btn-ghost" id="overlay-clear-btn" hidden>Remover</button>
+            </div>
+            <input type="file" id="overlay-file-input" accept=".png,.jpg,.jpeg,.webp,.tif,.tiff" hidden>
+            <div class="status-note" id="overlay-status">Nenhuma imagem aplicada</div>
+            <div id="overlay-controls" hidden>
+              <div class="slider-row">
+                <label for="sl-ov-opacity">Opacidade do mapa</label>
+                <output id="out-ov-opacity">92%</output>
+              </div>
+              <input id="sl-ov-opacity" type="range" min="0" max="100" step="1" value="92">
+
+              <div class="slider-row">
+                <label for="sl-ov-sat">Saturação</label>
+                <output id="out-ov-sat">100%</output>
+              </div>
+              <input id="sl-ov-sat" type="range" min="0" max="180" step="5" value="100">
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Paleta &amp; Atmosfera</h3>
+            <label class="field">
+              <span>Paleta de elevação</span>
+              <select id="sel-palette"></select>
+            </label>
+            <label class="field">
+              <span>Tone Mapping</span>
+              <select id="sel-tonemap">
+                <option value="agx" selected>AgX Filmic (Blender 4)</option>
+                <option value="aces">ACES Filmic</option>
+                <option value="linear">Linear Suave</option>
+              </select>
+            </label>
+
+            <div class="slider-row">
+              <label for="sl-snow">Neve nos cumes</label>
+              <output id="out-snow">0%</output>
+            </div>
+            <input id="sl-snow" type="range" min="0" max="100" step="2" value="0">
+
+            <div class="slider-row">
+              <label for="sl-aerial">Profundidade atmosférica</label>
+              <output id="out-aerial">6%</output>
+            </div>
+            <input id="sl-aerial" type="range" min="0" max="100" step="2" value="6">
+          </div>
+        </section>
+
+        <!-- TAB 3: ILUMINAÇÃO -->
+        <section class="tab-pane" id="pane-light">
+          <div class="group">
+            <h3>Direção do Sol</h3>
+            <div class="compass-wrap">
+              <div class="compass" id="sun-compass" title="Arraste para girar o sol em 360°">
+                <span class="c-lbl c-n">N</span>
+                <span class="c-lbl c-e">L</span>
+                <span class="c-lbl c-s">S</span>
+                <span class="c-lbl c-w">O</span>
+                <div class="compass-ray" id="compass-ray"></div>
+                <div class="compass-sun" id="compass-sun"></div>
+                <div class="compass-val" id="out-az">310°</div>
+              </div>
+              <div class="compass-side">
+                <div class="slider-row">
+                  <label for="sl-el">Altura do sol</label>
+                  <output id="out-el">24°</output>
+                </div>
+                <input id="sl-el" type="range" min="4" max="85" step="1" value="24">
+
+                <div class="slider-row">
+                  <label for="sl-sun-angle">Penumbra (disco solar)</label>
+                  <output id="out-sun-angle">3.5°</output>
+                </div>
+                <input id="sl-sun-angle" type="range" min="0.5" max="60" step="0.5" value="3.5">
+
+                <label class="check">
+                  <input type="checkbox" id="chk-sun-auto">
+                  <span>Cor solar física (Kasten-Young)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Controle de Sombras</h3>
+            <label class="check">
+              <input type="checkbox" id="chk-cast-shadows" checked>
+              <span>Ativar sombras projetadas</span>
+            </label>
+            <div id="shadow-sliders">
+              <div class="slider-row">
+                <label for="sl-sh-str">Intensidade da sombra</label>
+                <output id="out-sh-str">100%</output>
+              </div>
+              <input id="sl-sh-str" type="range" min="0" max="140" step="2" value="100">
+
+              <div class="slider-row">
+                <label for="sl-sh-blur">Suavizar bordas (blur)</label>
+                <output id="out-sh-blur">0.0 px</output>
+              </div>
+              <input id="sl-sh-blur" type="range" min="0" max="12" step="0.5" value="0">
+
+              <div class="slider-row">
+                <label for="sl-sh-lift">Clarear sombras</label>
+                <output id="out-sh-lift">0%</output>
+              </div>
+              <input id="sl-sh-lift" type="range" min="0" max="60" step="2" value="0">
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Iluminação Global (GI &amp; PBR)</h3>
+            <div class="slider-row">
+              <label for="sl-sun-i">Intensidade do sol</label>
+              <output id="out-sun-i">2.6</output>
+            </div>
+            <input id="sl-sun-i" type="range" min="0.2" max="5.5" step="0.1" value="2.6">
+
+            <div class="slider-row">
+              <label for="sl-sky-i">Luz do céu (GTAO)</label>
+              <output id="out-sky-i">0.58</output>
+            </div>
+            <input id="sl-sky-i" type="range" min="0" max="1.8" step="0.02" value="0.58">
+
+            <div class="slider-row">
+              <label for="sl-bnc-i">Luz rebatida (Bounce GI)</label>
+              <output id="out-bnc-i">0.85</output>
+            </div>
+            <input id="sl-bnc-i" type="range" min="0" max="2.0" step="0.05" value="0.85">
+
+            <div class="slider-row">
+              <label for="sl-ao">Oclusão de fendas (Micro-AO)</label>
+              <output id="out-ao">78%</output>
+            </div>
+            <input id="sl-ao" type="range" min="0" max="150" step="2" value="78">
+
+            <div class="slider-row">
+              <label for="sl-alpenglow">Alpenglow (brilho quente nos picos)</label>
+              <output id="out-alpenglow">0%</output>
+            </div>
+            <input id="sl-alpenglow" type="range" min="0" max="100" step="2" value="0">
+
+            <div class="slider-row">
+              <label for="sl-rough">Rugosidade (Oren-Nayar)</label>
+              <output id="out-rough">90%</output>
+            </div>
+            <input id="sl-rough" type="range" min="0" max="100" step="2" value="90">
+
+            <div class="slider-row">
+              <label for="sl-exp">Exposição (EV)</label>
+              <output id="out-exp">0.00</output>
+            </div>
+            <input id="sl-exp" type="range" min="-1.5" max="1.5" step="0.05" value="0">
+
+            <div class="grid-2 color-row">
+              <label class="field"><span>Cor do sol</span><input type="color" id="col-sun" value="#fffbf4"></label>
+              <label class="field"><span>Cor do céu</span><input type="color" id="col-sky" value="#e4ecfa"></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: NUVENS -->
+        <section class="tab-pane" id="pane-clouds">
+          <div class="group">
+            <h3>Nuvens Volumétricas 2.5D</h3>
+            <div class="cloud-type-grid" id="cloud-type-grid"></div>
+          </div>
+
+          <div class="group" id="cloud-sliders" hidden>
+            <h3>Onde aplicar as nuvens</h3>
+            <div class="btn-row">
+              <button type="button" class="btn btn-chip cloud-target-btn is-active" data-target="both">Ambos</button>
+              <button type="button" class="btn btn-chip cloud-target-btn" data-target="terrain">Só Relevo</button>
+              <button type="button" class="btn btn-chip cloud-target-btn" data-target="floor">Só Chão / Mar</button>
+            </div>
+
+            <div class="slider-row">
+              <label for="sl-c-cov">Cobertura</label>
+              <output id="out-c-cov">30%</output>
+            </div>
+            <input id="sl-c-cov" type="range" min="0" max="90" step="1" value="30">
+
+            <div class="slider-row">
+              <label for="sl-c-op">Opacidade</label>
+              <output id="out-c-op">78%</output>
+            </div>
+            <input id="sl-c-op" type="range" min="10" max="100" step="1" value="78">
+
+            <div class="slider-row">
+              <label for="sl-c-sh">Sombra 3D no relevo e chão</label>
+              <output id="out-c-sh">55%</output>
+            </div>
+            <input id="sl-c-sh" type="range" min="0" max="100" step="2" value="55">
+
+            <div class="slider-row">
+              <label for="sl-c-h">Altura das nuvens</label>
+              <output id="out-c-h">900 m</output>
+            </div>
+            <input id="sl-c-h" type="range" min="100" max="5000" step="50" value="900">
+
+            <div class="slider-row">
+              <label for="sl-c-scale">Escala das nuvens</label>
+              <output id="out-c-scale">32</output>
+            </div>
+            <input id="sl-c-scale" type="range" min="8" max="120" step="2" value="32">
+
+            <div class="slider-row">
+              <label for="sl-c-wind">Direção do vento</label>
+              <output id="out-c-wind">290°</output>
+            </div>
+            <input id="sl-c-wind" type="range" min="0" max="359" step="1" value="290">
+
+            <div class="slider-row">
+              <label for="sl-c-od">Volume 3D (espessura)</label>
+              <output id="out-c-od">10×</output>
+            </div>
+            <input id="sl-c-od" type="range" min="2" max="22" step="1" value="10">
+
+            <button type="button" class="btn btn-secondary btn-full" id="btn-cloud-seed">
+              Nova formação (semente <span id="out-c-seed">12</span>)
+            </button>
+          </div>
+
+          <div class="group">
+            <h3>Pincel de Nuvens (relevo ou chão)</h3>
+            <div class="btn-row">
+              <button type="button" class="btn btn-chip" id="brush-add">Pintar</button>
+              <button type="button" class="btn btn-chip" id="brush-erase">Apagar</button>
+              <button type="button" class="btn btn-ghost" id="brush-undo">Desfazer</button>
+              <button type="button" class="btn btn-ghost" id="brush-clear">Limpar</button>
+            </div>
+            <div class="slider-row">
+              <label for="sl-brush-r">Raio do pincel</label>
+              <output id="out-brush-r">9%</output>
+            </div>
+            <input id="sl-brush-r" type="range" min="2" max="25" step="1" value="9">
+            <p class="hint" id="brush-hint">Ative Pintar ou Apagar e arraste sobre qualquer parte da imagem.</p>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <div class="drop-hint" id="drop-hint" hidden>
+        <div>
+          <strong>Solte um arquivo DEM (.tif / .png)</strong>
+          <span>Vista ortográfica de cima em resolução nativa</span>
+        </div>
+      </div>
+
+      <div class="viewport" id="viewport">
+        <img id="stage-img" class="stage-img" alt="Render de relevo ortográfico" draggable="false">
+      </div>
+
+      <div class="zoom-bar">
+        <button type="button" id="zoom-out" title="Reduzir zoom">−</button>
+        <span id="zoom-readout">100%</span>
+        <button type="button" id="zoom-in" title="Aumentar zoom">+</button>
+        <button type="button" id="zoom-100" title="Zoom real 1:1 (pixels nativos)">1:1</button>
+        <button type="button" id="zoom-fit" title="Ajustar à tela">Ajustar</button>
+      </div>
+
+      <div class="toast" id="toast" hidden></div>
+    </main>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
