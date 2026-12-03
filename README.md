@@ -1,5 +1,7 @@
 # TopoRender 4.0
 
+<img width="4096" height="2304" alt="toprendercompress" src="https://github.com/user-attachments/assets/ab82d143-4419-4654-a48c-bff31d6f73a8" />
+
 Motor ortográfico de relevo sombreado de altíssima velocidade e qualidade **estilo Blender Cycles** (sem ruído Monte Carlo), escrito em **Python + Numba LLVM** com Studio Web local minimalista.
 
 ## Principais Recursos
